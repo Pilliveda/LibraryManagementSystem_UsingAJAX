@@ -1,0 +1,77 @@
+@model IEnumerable<LibraryManagementSystem.Models.Book>
+
+<h2>Books</h2>
+
+<div id="bookList">
+    <table class="table table-striped">
+        <thead>
+            <tr><th>Title</th><th>Author</th><th>Genre</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+            @foreach(var book in Model)
+            {
+                <tr>
+                    <td>@book.Title</td>
+                    <td>@book.Author?.Name</td>
+                    <td>@book.Genre?.Name</td>
+                    <td>
+                        <button class="btn btn-primary btn-sm edit-book">Edit</button>
+                        <button class="btn btn-danger btn-sm delete-book" data-id="@book.BookId">Delete</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<button class="btn btn-success" id="addBookBtn">Add Book</button>
+
+<div id="modalPlaceholder"></div>
+
+@section Scripts {
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+$(function(){
+    var modalPlaceholder = $('#modalPlaceholder');
+
+    function loadForm() {
+        $.get('/Books/CreateOrEdit', function(data){
+            modalPlaceholder.html(data);
+            $('#bookModal').modal('show');
+        });
+    }
+
+    $('#addBookBtn').click(loadForm);
+
+    $(document).on('click', '.edit-book', loadForm);  // Always empty form, no get by id
+
+    $(document).on('click', '.delete-book', function(){
+        if(confirm('Delete this book?')){
+            var id = $(this).data('id');
+            $.post('/Books/Delete', { id: id }, function(res){
+                if(res.success){
+                    location.reload();
+                }
+            });
+        }
+    });
+
+    $(document).on('submit', '#bookForm', function(e){
+        e.preventDefault();
+        var form = $(this);
+        $.ajax({
+            url: form.attr('action'),
+            type: form.attr('method'),
+            data: form.serialize(),
+            success: function(res){
+                if(res.success){
+                    $('#bookModal').modal('hide');
+                    location.reload();
+                }
+                else alert('Failed');
+            }
+        });
+    });
+});
+</script>
+}
